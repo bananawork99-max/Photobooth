@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPS Location Tracker</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    text-align: center;
+}
+
+.container {
+    max-width: 500px;
+    margin: 60px auto;
+    padding: 25px;
+    background: #1e293b;
+    border-radius: 15px;
+}
+
+h1 {
+    color: #38bdf8;
+}
+
+.info {
+    background: #334155;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 15px 0;
+    text-align: left;
+}
+
+button {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #0ea5e9;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #0284c7;
+}
+
+a {
+    color: #38bdf8;
+}
+
+#status {
+    color: #facc15;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📍 GPS Location Tracker</h1>
+    <p>Pelacak lokasi perangkat Anda</p>
+
+    <p id="status">Menunggu izin lokasi...</p>
+
+    <div class="info">
+        <p>Latitude:</p>
+        <strong id="latitude">-</strong>
+    </div>
+
+    <div class="info">
+        <p>Longitude:</p>
+        <strong id="longitude">-</strong>
+    </div>
+
+    <div class="info">
+        <p>Akurasi GPS:</p>
+        <strong id="accuracy">-</strong>
+    </div>
+
+    <button onclick="startTracking()">
+        Mulai Lacak Lokasi
+    </button>
+
+    <button onclick="stopTracking()">
+        Berhenti
+    </button>
+
+    <p>
+        <a id="maps" href="#" target="_blank">
+            Buka Lokasi di Google Maps
+        </a>
+    </p>
+
+</div>
+
+<script>
+
+let watchID = null;
+
+function startTracking() {
+
+    if (!navigator.geolocation) {
+        document.getElementById("status").innerText =
+        "Browser tidak mendukung GPS";
+        return;
+    }
+
+    if (watchID !== null) {
+        return;
+    }
+
+    document.getElementById("status").innerText =
+    "Meminta izin lokasi...";
+
+    watchID = navigator.geolocation.watchPosition(
+
+        function(position) {
+
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const acc = position.coords.accuracy;
+
+            document.getElementById("latitude").innerText =
+            lat;
+
+            document.getElementById("longitude").innerText =
+            lon;
+
+            document.getElementById("accuracy").innerText =
+            acc.toFixed(2) + " meter";
+
+            document.getElementById("status").innerText =
+            "Lokasi berhasil ditemukan!";
+
+            document.getElementById("maps").href =
+            `https://www.google.com/maps?q=${lat},${lon}`;
+
+        },
+
+        function(error) {
+
+            document.getElementById("status").innerText =
+            "Gagal mengambil lokasi: " + error.message;
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 15000
+        }
+
+    );
+}
+
+function stopTracking() {
+
+    if (watchID !== null) {
+        navigator.geolocation.clearWatch(watchID);
+        watchID = null;
+    }
+
+    document.getElementById("status").innerText =
+    "Pelacakan dihentikan.";
+
+}
+
+</script>
+
+</body>
+</html>
