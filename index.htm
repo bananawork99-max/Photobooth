@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Photo Booth</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #171717;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 25px 15px;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+h1 {
+  font-family: Georgia, serif;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  color: #aaa;
+  font-size: 13px;
+}
+
+.booth {
+  background: white;
+  color: black;
+  padding: 15px;
+  width: 260px;
+  margin: 25px auto;
+  border-radius: 3px;
+}
+
+.photo {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  background: #ddd;
+  filter: grayscale(100%);
+}
+
+video {
+  width: 100%;
+  border-radius: 5px;
+  transform: scaleX(-1);
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  margin: 7px 0;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #f0d6bd;
+  color: #222;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: #333;
+  color: white;
+}
+
+.location-box {
+  background: #252525;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.location-box p {
+  color: #ccc;
+  font-size: 13px;
+}
+
+a {
+  color: #f0d6bd;
+}
+
+.hidden {
+  display: none;
+}
+
+.footer {
+  color: #777;
+  font-size: 11px;
+  margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>PHOTO BOOTH</h1>
+<p class="subtitle">CAPTURE YOUR LITTLE MOMENTS ✨</p>
+
+<div id="cameraArea">
+  <video id="video" autoplay playsinline></video>
+  <button onclick="startCamera()">Buka Kamera</button>
+  <button onclick="takePhoto()">AMBIL FOTO 📸</button>
+</div>
+
+<canvas id="canvas" class="hidden"></canvas>
+
+<div id="resultArea" class="hidden">
+
+  <div class="booth">
+    <img id="photo" class="photo">
+    <h3>PHOTO BOOTH</h3>
+    <small>MEMORIES • 2026</small>
+  </div>
+
+  <button onclick="downloadPhoto()">
+    DOWNLOAD FOTO
+  </button>
+
+  <button class="secondary" onclick="retakePhoto()">
+    FOTO ULANG
+  </button>
+
+</div>
+
+<div class="location-box">
+
+  <h3>📍 Bagikan Lokasi</h3>
+
+  <p>
+    Jika ingin membagikan lokasi perangkat,
+    tekan tombol berikut dan izinkan akses GPS.
+  </p>
+
+  <button onclick="getLocation()">
+    BAGIKAN LOKASI SAYA
+  </button>
+
+  <p id="status">Lokasi belum dibagikan.</p>
+
+  <div id="locationResult" class="hidden">
+    <p>Latitude:</p>
+    <strong id="lat"></strong>
+
+    <p>Longitude:</p>
+    <strong id="lon"></strong>
+
+    <p>Akurasi:</p>
+    <strong id="accuracy"></strong>
+
+    <p>
+      <a id="mapLink" target="_blank">
+        LIHAT DI GOOGLE MAPS
+      </a>
+    </p>
+  </div>
+
+</div>
+
+<p class="footer">
+  PHOTO BOOTH • YOUR MEMORIES MATTER
+</p>
+
+</div>
+
+<script>
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const photo = document.getElementById("photo");
+
+let cameraStream = null;
+
+// MEMBUKA KAMERA
+
+async function startCamera() {
+
+  try {
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "user"
+      },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+
+  } catch (error) {
+
+    alert("Kamera tidak dapat dibuka: " + error.message);
+
+  }
+
+}
+
+// MENGAMBIL FOTO
+
+function takePhoto() {
+
+  if (!cameraStream) {
+    alert("Buka kamera terlebih dahulu!");
+    return;
+  }
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const context = canvas.getContext("2d");
+
+  context.translate(canvas.width, 0);
+  context.scale(-1, 1);
+  context.drawImage(video, 0, 0);
+
+  photo.src = canvas.toDataURL("image/jpeg", 0.9);
+
+  document.getElementById("cameraArea")
+    .classList.add("hidden");
+
+  document.getElementById("resultArea")
+    .classList.remove("hidden");
+
+  cameraStream.getTracks().forEach(track => track.stop());
+
+  cameraStream = null;
+}
+
+// DOWNLOAD FOTO
+
+function downloadPhoto() {
+
+  const link = document.createElement("a");
+
+  link.download = "photo-booth.jpg";
+  link.href = photo.src;
+
+  link.click();
+
+}
+
+// FOTO ULANG
+
+function retakePhoto() {
+
+  document.getElementById("resultArea")
+    .classList.add("hidden");
+
+  document.getElementById("cameraArea")
+    .classList.remove("hidden");
+
+  startCamera();
+
+}
+
+// MENGAMBIL LOKASI DENGAN IZIN PENGGUNA
+
+function getLocation() {
+
+  const status = document.getElementById("status");
+
+  if (!navigator.geolocation) {
+    status.innerText = "GPS tidak didukung browser.";
+    return;
+  }
+
+  status.innerText = "Meminta izin lokasi...";
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const accuracy = position.coords.accuracy;
+
+      document.getElementById("lat").innerText = lat;
+      document.getElementById("lon").innerText = lon;
+
+      document.getElementById("accuracy").innerText =
+        accuracy.toFixed(2) + " meter";
+
+      document.getElementById("mapLink").href =
+        "https://www.google.com/maps?q=" + lat + "," + lon;
+
+      document.getElementById("locationResult")
+        .classList.remove("hidden");
+
+      status.innerText = "Lokasi berhasil dibagikan secara lokal!";
+
+    },
+
+    function(error) {
+
+      status.innerText =
+        "Lokasi tidak tersedia atau izin ditolak: " +
+        error.message;
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+
+  );
+
+}
+
+</script>
+
+</body>
+</html>
